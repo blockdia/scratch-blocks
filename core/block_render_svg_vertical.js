@@ -635,6 +635,8 @@ Blockly.BlockSvg.prototype.getHeightWidth = function() {
  *   If true, also render block's parent, grandparent, etc.  Defaults to true.
  */
 Blockly.BlockSvg.prototype.render = function(opt_bubble) {
+  // Wait until render to create missing defaults. XML can call initSvg after
+  // a mutation, before loading the saved shadow beneath a connected reporter.
   if (!this.isInsertionMarker()) {
     for (var booleanIndex = 0, booleanInput;
       booleanInput = this.inputList[booleanIndex]; booleanIndex++) {

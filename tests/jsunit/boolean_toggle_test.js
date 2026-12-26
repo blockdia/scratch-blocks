@@ -38,6 +38,42 @@ function test_booleanInputGetsDefaultShadowDom() {
   workspace.dispose();
 }
 
+/* exported test_booleanMutationLoadsExplicitShadowBeforeCreatingDefaults */
+function test_booleanMutationLoadsExplicitShadowBeforeCreatingDefaults() {
+  booleanToggleTest_defineBooleanBlock();
+  // Procedure calls create their inputs in domToMutation, before the loader
+  // processes the corresponding value elements.
+  Blockly.Blocks['boolean_mutation_test'] = {
+    init: function() {},
+    domToMutation: function() {
+      this.appendValueInput('covered').setCheck('Boolean');
+      this.appendValueInput('empty').setCheck('Boolean');
+    }
+  };
+  var workspace = Blockly.inject('blocklyDiv', {});
+  try {
+    var xml = '<xml><block type="boolean_mutation_test" id="parent">' +
+        '<mutation/><value name="covered">' +
+        '<block type="operator_boolean" id="reporter"/>' +
+        '<shadow type="operator_boolean" id="saved">' +
+        '<field name="VALUE">TRUE</field></shadow>' +
+        '</value></block></xml>';
+    Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), workspace);
+    var parent = workspace.getBlockById('parent');
+    var input = parent.getInput('covered').connection;
+    assertEquals('saved', input.getShadowDom().getAttribute('id'));
+    assertEquals('reporter', input.targetBlock().id);
+    assertEquals('FALSE', parent.getInputTargetBlock('empty').getFieldValue('VALUE'));
+    input.targetBlock().outputConnection.disconnect();
+    assertEquals('saved', input.targetBlock().id);
+    assertEquals('TRUE', input.targetBlock().getFieldValue('VALUE'));
+  } finally {
+    workspace.dispose();
+    delete Blockly.Blocks['operator_boolean'];
+    delete Blockly.Blocks['boolean_mutation_test'];
+  }
+}
+
 function test_booleanShadowMatchesEmptyInputWidth() {
   booleanToggleTest_defineBooleanBlock();
   Blockly.Blocks['boolean_parent_for_size_test'] = {
